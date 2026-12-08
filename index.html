@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>دونده بی‌پایان</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10182b;color:#fff;font-family:Tahoma,Arial,sans-serif;touch-action:manipulation}
+#wrap{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px}
+h1{font-size:clamp(22px,5vw,34px);margin:4px 0 10px;color:#ffe08a;text-shadow:0 3px #8b4b22}
+#hud{display:flex;gap:12px;justify-content:space-between;width:min(940px,100%);margin-bottom:8px;font-weight:bold}
+.pill{background:#263653;border:1px solid #536789;border-radius:20px;padding:8px 14px}
+#game{width:min(940px,100%);height:min(62vh,520px);min-height:260px;border:3px solid #8296b8;border-radius:18px;background:#9bd8f5;display:block;box-shadow:0 15px 40px #0008}
+#help{margin:10px 0 6px;color:#dce7ff;text-align:center;font-size:14px}
+button{border:0;border-radius:14px;padding:13px 25px;background:#ffc857;color:#33210b;font-weight:bold;font-size:17px;box-shadow:0 4px #b77720;cursor:pointer}
+button:active{transform:translateY(3px);box-shadow:0 1px #b77720}
+#jump{background:#70e1b5;box-shadow:0 4px #278b68;min-width:145px}
+#controls{display:flex;gap:12px;align-items:center;justify-content:center;margin-top:8px}
+#overlay{position:fixed;inset:0;background:#081020bb;display:flex;align-items:center;justify-content:center;padding:20px}
+.panel{max-width:380px;background:#1c2b47;border:2px solid #8296b8;border-radius:22px;padding:25px;text-align:center;box-shadow:0 15px 50px #0009}
+.panel h2{color:#ffe08a;margin-top:0}.panel p{line-height:1.9;color:#e3eaff}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<div id="wrap">
+<h1>🏃 دونده بی‌پایان</h1>
+<div id="hud"><div class="pill">امتیاز: <span id="score">۰</span></div><div class="pill">رکورد: <span id="best">۰</span></div></div>
+<canvas id="game" aria-label="بازی دونده"></canvas>
+<div id="help">برای پریدن، صفحه را لمس کن یا دکمه پرش را بزن.</div>
+<div id="controls"><button id="jump">پرش ⬆</button><button id="pause">توقف</button></div>
+</div>
+<div id="overlay"><div class="panel"><h2>آماده‌ای؟</h2><p>با آدمک بدو، از روی موانع بپر و رکوردت را بهتر کن!<br>برای پرش روی صفحه یا دکمه پرش بزن.</p><button id="start">شروع بازی</button></div></div>
+<script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const scoreEl=document.getElementById('score'),bestEl=document.getElementById('best'),overlay=document.getElementById('overlay');
+let w=800,h=360,ground=300,player,obstacles,clouds,score,best=0,speed,playing=false,paused=false,frame=0,last=0;
+try{best=Number(localStorage.getItem('runnerBest')||0)}catch(e){}
+const fa=n=>Math.floor(n).toLocaleString('fa-IR');bestEl.textContent=fa(best);
+function resize(){const r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);w=r.width;h=r.height;canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);ctx.setTransform(d,0,0,d,0,0);ground=h*.82;if(player){player.y=Math.min(player.y,ground-player.height)}draw()}
+function reset(){player={x:w*.15,y:ground-54,width:38,height:54,vy:0,jumping:false};obstacles=[];clouds=[{x:w*.25,y:h*.18,s:1},{x:w*.68,y:h*.27,s:.75},{x:w*.92,y:h*.13,s:.9}];score=0;speed=5;frame=0;scoreEl.textContent=fa(0)}
+function jump(){if(!playing||paused)return;if(!player.jumping){player.vy=-14;player.jumping=true}}
+function start(){reset();playing=true;paused=false;overlay.classList.add('hidden');document.getElementById('pause').textContent='توقف';last=0;requestAnimationFrame(loop)}
+function end(){playing=false;best=Math.max(best,Math.floor(score));try{localStorage.setItem('runnerBest',best)}catch(e){}bestEl.textContent=fa(best);overlay.innerHTML='<div class="panel"><h2>آفرین! 🏁</h2><p>امتیازت: '+fa(score)+'<br>رکورد: '+fa(best)+'</p><button id="again">دوباره بازی کن</button></div>';overlay.classList.remove('hidden');document.getElementById('again').onclick=start}
+function cloud(x,y,s){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y,15*s,0,Math.PI*2);ctx.arc(x+17*s,y-8*s,20*s,0,Math.PI*2);ctx.arc(x+39*s,y,14*s,0,Math.PI*2);ctx.fill()}
+function draw(){ctx.clearRect(0,0,w,h);let sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,'#72c9f0');sky.addColorStop(1,'#e1f7ff');ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+clouds?.forEach(c=>cloud(c.x,c.y,c.s));
+ctx.fillStyle='#91ce79';ctx.beginPath();ctx.moveTo(0,ground);for(let x=0;x<=w;x+=35)ctx.lineTo(x,ground-18-Math.sin(x*.018)*12);ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.fill();
+ctx.fillStyle='#d7ad72';ctx.fillRect(0,ground,w,h-ground);ctx.fillStyle='#987047';ctx.fillRect(0,ground,w,5);
+ctx.fillStyle='#f8e2a8';for(let x=-(frame*speed*.7%55);x<w;x+=55)ctx.fillRect(x,ground+25,25,4);
+obstacles?.forEach(o=>{ctx.fillStyle='#a94d32';ctx.fillRect(o.x,o.y,o.width,o.height);ctx.fillStyle='#e98754';ctx.fillRect(o.x+5,o.y+5,o.width-10,7);ctx.fillStyle='#693522';ctx.fillRect(o.x+4,o.y+o.height-7,o.width-8,7)});
+if(player){let x=player.x,y=player.y;ctx.strokeStyle='#20304b';ctx.lineWidth=6;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x+18,y+34);ctx.lineTo(x+10,y+51);ctx.moveTo(x+20,y+34);ctx.lineTo(x+29,y+51);ctx.stroke();ctx.fillStyle='#ffcf91';ctx.beginPath();ctx.arc(x+20,y+10,11,0,Math.PI*2);ctx.fill();ctx.fillStyle='#2462a5';ctx.fillRect(x+9,y+22,22,22);ctx.strokeStyle='#ffcf91';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(x+10,y+27);ctx.lineTo(x+2,y+38);ctx.moveTo(x+30,y+27);ctx.lineTo(x+39,y+35);ctx.stroke();ctx.fillStyle='#25334c';ctx.beginPath();ctx.arc(x+24,y+8,2,0,Math.PI*2);ctx.fill()}
+}
+function loop(t){if(!playing||paused)return;if(!last)last=t;let dt=Math.min((t-last)/16.67,2);last=t;frame+=dt;speed=Math.min(11,5+score/180);player.vy+=.72*dt;player.y+=player.vy*dt;if(player.y>=ground-player.height){player.y=ground-player.height;player.vy=0;player.jumping=false}
+if(frame%Math.max(35,Math.floor(92-speed*4))<dt){let tall=30+Math.random()*25;obstacles.push({x:w+20,y:ground-tall,width:25+Math.random()*15,height:tall})}
+obstacles.forEach(o=>o.x-=speed*dt);obstacles=obstacles.filter(o=>o.x+o.width>0);
+clouds.forEach(c=>{c.x-=speed*.15*dt;if(c.x<-60)c.x=w+30});
+for(const o of obstacles){if(player.x+player.width-7>o.x&&player.x+7<o.x+o.width&&player.y+player.height-4>o.y){end();return}}
+score+=.16*dt;scoreEl.textContent=fa(score);draw();requestAnimationFrame(loop)}
+document.getElementById('start').onclick=start;document.getElementById('jump').onclick=jump;canvas.addEventListener('pointerdown',jump);
+document.getElementById('pause').onclick=()=>{if(!playing)return;paused=!paused;document.getElementById('pause').textContent=paused?'ادامه':'توقف';if(!paused){last=0;requestAnimationFrame(loop)}};
+window.addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();jump()}});
+window.addEventListener('resize',resize);reset();resize();
+})();
+</script>
+</body></html>
